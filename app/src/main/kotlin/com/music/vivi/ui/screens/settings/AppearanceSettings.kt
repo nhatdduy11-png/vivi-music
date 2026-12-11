@@ -309,7 +309,7 @@ fun AppearanceSettings(
     )
     val (floatingNavBar, onFloatingNavBarChange) = rememberPreference(
         FloatingNavBarKey,
-        defaultValue = false
+        defaultValue = true
     )
     val (frostedNavBar, onFrostedNavBarChange) = rememberPreference(
         FrostedBarsKey,

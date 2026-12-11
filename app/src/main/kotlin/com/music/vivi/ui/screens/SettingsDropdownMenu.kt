@@ -188,6 +188,34 @@ fun SettingsDropdownMenu(
         
         Spacer(modifier = Modifier.height(4.dp))
 
+        DropdownMenuIconItem(
+            title = stringResource(R.string.history),
+            icon = R.drawable.music_history,
+            containerColor = itemContainerColor,
+            onClick = {
+                onDismissRequest()
+                onNavigate("history")
+            }
+        )
+        DropdownMenuIconItem(
+            title = stringResource(R.string.stats),
+            icon = R.drawable.stats,
+            containerColor = itemContainerColor,
+            onClick = {
+                onDismissRequest()
+                onNavigate("stats")
+            }
+        )
+        DropdownMenuIconItem(
+            title = stringResource(R.string.together),
+            icon = R.drawable.group_outlined,
+            containerColor = itemContainerColor,
+            onClick = {
+                onDismissRequest()
+                onNavigate("listen_together_from_topbar")
+            }
+        )
+
         // --- Section 1: Account, Sync & Integrations ---
         val section1Count = if (isLoggedIn) 3 else 2
         Surface(

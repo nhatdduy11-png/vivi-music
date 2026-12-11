@@ -530,10 +530,6 @@ class MainActivity : ComponentActivity() {
             if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
         }
 
-        LaunchedEffect(useDarkTheme) {
-            setSystemBarAppearance(useDarkTheme)
-        }
-
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
         val pureBlack = remember(pureBlackEnabled, useDarkTheme) {
             pureBlackEnabled && useDarkTheme
@@ -740,7 +736,7 @@ class MainActivity : ComponentActivity() {
                 val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
 
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
-                val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
+                val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = true)
                 val (listenTogetherInTopBarPref) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
                 val listenTogetherInTopBar = listenTogetherInTopBarPref && !floatingNav
                 val navigationItems = remember(listenTogetherInTopBar) {
@@ -799,6 +795,10 @@ class MainActivity : ComponentActivity() {
                     derivedStateOf { navBackStackEntry?.destination?.route }
                 }
 
+                LaunchedEffect(useDarkTheme, currentRoute) {
+                    setSystemBarAppearance(useDarkTheme || currentRoute == Screens.Home.route)
+                }
+
                 val inSearchScreen by remember {
                     derivedStateOf { currentRoute?.startsWith("search/") == true }
                 }
@@ -851,7 +851,8 @@ class MainActivity : ComponentActivity() {
                     shouldShowNavigationBar,
                     playerBottomSheetState.isDismissed,
                     showRail,
-                    extraSnackbarHeight
+                    extraSnackbarHeight,
+                    currentRoute
                 ) {
                     var bottom = bottomInset
                     if (shouldShowNavigationBar && !showRail) {
@@ -861,7 +862,7 @@ class MainActivity : ComponentActivity() {
                     if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight
                     windowsInsets
                         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-                        .add(WindowInsets(top = AppBarHeight, bottom = bottom))
+                        .add(WindowInsets(top = if (currentRoute == Screens.Home.route) 0.dp else AppBarHeight, bottom = bottom))
                 }
                 appBarScrollBehavior(
                     canScroll = {
@@ -961,6 +962,7 @@ class MainActivity : ComponentActivity() {
                     val isListenTogetherScreen = currentRoute == Screens.ListenTogether.route || 
                         currentRoute == "listen_together_from_topbar"
                     shouldShowTopBar = currentRoute in topLevelScreens &&
+                        currentRoute != Screens.Home.route &&
                         currentRoute != "settings" &&
                         !(isListenTogetherScreen && listenTogetherInTopBar)
                 }

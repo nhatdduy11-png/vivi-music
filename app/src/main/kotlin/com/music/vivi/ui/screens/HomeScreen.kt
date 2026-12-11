@@ -19,11 +19,10 @@ import com.music.vivi.github.news.ui.HomeAnnouncementCard
 import com.music.vivi.ui.screens.wrapped.WrappedConstants
 import com.music.vivi.ui.theme.OutfitFontFamily
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Box
@@ -39,15 +38,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -57,15 +52,12 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.toShape
@@ -73,11 +65,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
@@ -97,15 +88,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -120,18 +113,12 @@ import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.models.YTItem
-import com.music.innertube.utils.completed
 import com.music.innertube.utils.parseCookieString
 import com.music.innertube.YouTube
 import com.music.vivi.constants.FloatingNavBarKey
-import com.music.vivi.constants.GridItemSize
-import com.music.vivi.constants.GridItemsSizeKey
-import com.music.vivi.constants.GridThumbnailHeight
 import com.music.vivi.constants.InnerTubeCookieKey
-import com.music.vivi.constants.ListItemHeight
 import com.music.vivi.constants.ListThumbnailSize
 import com.music.vivi.constants.RandomizeHomeOrderKey
-import com.music.vivi.constants.SmallGridThumbnailHeight
 import com.music.vivi.constants.ThumbnailCornerRadius
 import com.music.vivi.db.entities.Album
 import com.music.vivi.db.entities.Artist
@@ -163,7 +150,6 @@ import com.music.vivi.ui.component.SongGridItem
 import com.music.vivi.ui.component.SongListItem
 import com.music.vivi.ui.component.SpeedDialGridItem
 import com.music.vivi.ui.component.YouTubeGridItem
-import com.music.vivi.ui.component.YouTubeListItem
 import com.music.vivi.ui.menu.AlbumMenu
 import com.music.vivi.ui.menu.ArtistMenu
 import com.music.vivi.ui.menu.SongMenu
@@ -171,13 +157,9 @@ import com.music.vivi.ui.menu.YouTubeAlbumMenu
 import com.music.vivi.ui.menu.YouTubeArtistMenu
 import com.music.vivi.ui.menu.YouTubePlaylistMenu
 import com.music.vivi.ui.menu.YouTubeSongMenu
-import com.music.vivi.ui.utils.SnapLayoutInfoProvider
 import com.music.vivi.ui.utils.resize
-import com.music.vivi.utils.listItemShape
-import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.HomeViewModel
-import kotlin.math.min
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -215,11 +197,20 @@ fun DailyDiscoverCard(
 
     val song = dailyDiscover.recommendation as? SongItem
     val playsString = stringResource(R.string.plays)
+    val messages = listOf(
+        R.string.daily_discover_sounds_like,
+        R.string.daily_discover_because_you_listen_to,
+        R.string.daily_discover_similar_to,
+        R.string.daily_discover_based_on,
+        R.string.daily_discover_for_fans_of
+    )
+    val messageRes = remember(dailyDiscover.seed.id) {
+        messages[kotlin.math.abs(dailyDiscover.seed.id.hashCode()) % messages.size]
+    }
 
-    Card(
+    Column(
         modifier = modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(16.dp))
+            .width(156.dp)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -234,99 +225,155 @@ fun DailyDiscoverCard(
                         }
                     }
                 }
-            ),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            var currentThumbnailUrl by remember(dailyDiscover.recommendation.thumbnail) {
-                mutableStateOf(dailyDiscover.recommendation.thumbnail?.resize(1200, 1200))
-            }
-            
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(currentThumbnailUrl)
-                    .crossfade(true)
-                    .build(),
-                onError = {
-                    val url = currentThumbnailUrl
-                    if (url != null && url.contains("maxresdefault.jpg")) {
-                        currentThumbnailUrl = url.replace("maxresdefault.jpg", "hqdefault.jpg")
-                    }
-                },
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
             )
-
-            if (maxWidth > 200.dp) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Black.copy(alpha = 0.3f),
-                                    Color.Transparent,
-                                    Color.Black.copy(alpha = 0.6f),
-                                    Color.Black.copy(alpha = 0.9f)
-                                )
-                            )
-                        )
-                )
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text(
-                            text = dailyDiscover.recommendation.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
-                        Text(
-                            text = buildString {
-                                append((dailyDiscover.recommendation as? SongItem)?.artists?.joinToString(", ") { it.name } ?: "")
-                                if (playCount > 0) {
-                                    append(" • $playCount $playsString")
-                                }
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.7f)
-                        )
-                    }
-
-                    val messages = listOf(
-                        R.string.daily_discover_sounds_like,
-                        R.string.daily_discover_because_you_listen_to,
-                        R.string.daily_discover_similar_to,
-                        R.string.daily_discover_based_on,
-                        R.string.daily_discover_for_fans_of
-                    )
-                    val messageRes = remember(dailyDiscover.seed.id) {
-                        messages[kotlin.math.abs(dailyDiscover.seed.id.hashCode()) % messages.size]
-                    }
-
-                    Text(
-                        text = stringResource(messageRes, "${dailyDiscover.seed.title} • ${dailyDiscover.seed.artists.joinToString(", ") { it.name }}"),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                        color = Color.White.copy(alpha = 0.6f),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
+    ) {
+        var currentThumbnailUrl by remember(dailyDiscover.recommendation.thumbnail) {
+            mutableStateOf(dailyDiscover.recommendation.thumbnail?.resize(1200, 1200))
+        }
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(currentThumbnailUrl)
+                .crossfade(true)
+                .build(),
+            onError = {
+                val url = currentThumbnailUrl
+                if (url != null && url.contains("maxresdefault.jpg")) {
+                    currentThumbnailUrl = url.replace("maxresdefault.jpg", "hqdefault.jpg")
                 }
+            },
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(156.dp)
+                .clip(RoundedCornerShape(22.dp))
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = dailyDiscover.recommendation.title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = buildString {
+                append(song?.artists?.joinToString(", ") { it.name }.orEmpty())
+                if (playCount > 0) append(" • $playCount $playsString")
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFFB3B3B3),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = stringResource(
+                messageRes,
+                "${dailyDiscover.seed.title} • ${dailyDiscover.seed.artists.joinToString(", ") { it.name }}"
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = Color(0xFF8A8A8A),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun HomeHeroBanner(
+    title: String,
+    artist: String,
+    thumbnailUrl: String?,
+    height: Dp,
+    onPlay: () -> Unit,
+) {
+    val recommendation = stringResource(R.string.daily_discover_because_you_listen_to, artist)
+    val artistStart = recommendation.lastIndexOf(artist).coerceAtLeast(0)
+    val recommendationLabel = buildAnnotatedString {
+        append(recommendation.substring(0, artistStart))
+        withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
+            append(artist)
+        }
+        append(recommendation.substring(artistStart + artist.length))
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+    ) {
+        AsyncImage(
+            model = thumbnailUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.48f), Color.Transparent)
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.3f to Color.Transparent,
+                            0.68f to Color.Black.copy(alpha = 0.72f),
+                            1f to Color.Black
+                        )
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 24.dp, end = 24.dp, bottom = 28.dp)
+        ) {
+            Text(
+                text = recommendationLabel,
+                color = Color(0xFFB3B3B3),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = title,
+                color = Color.White,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+            )
+            Button(
+                onClick = onPlay,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFE7E7E7),
+                    contentColor = Color(0xFF18181A)
+                ),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.play),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.play),
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
 }
-
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -385,14 +432,11 @@ fun HomeScreen(
     val isRandomizing by viewModel.isRandomizing.collectAsState()
     val pullRefreshState = rememberPullToRefreshState()
 
-    val quickPicksLazyGridState = rememberLazyGridState()
-    val forgottenFavoritesLazyGridState = rememberLazyGridState()
-
     val accountName by viewModel.accountName.collectAsState()
     val accountImageUrl by viewModel.accountImageUrl.collectAsState()
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
     val (randomizeHomeOrder) = rememberPreference(RandomizeHomeOrderKey, true)
-    val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
+    val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = true)
 
     val shouldShowWrappedCard by viewModel.showWrappedCard.collectAsState()
     val announcement by viewModel.announcement.collectAsState()
@@ -404,14 +448,35 @@ fun HomeScreen(
         "SAPISID" in parseCookieString(innerTubeCookie)
     }
     val url = if (isLoggedIn) accountImageUrl else null
+    val featuredHomeItem = remember(homePage?.sections) {
+        homePage?.sections
+            ?.asSequence()
+            ?.flatMap { it.items.asSequence() }
+            ?.firstOrNull {
+                it is SongItem ||
+                    it is PlaylistItem &&
+                    (it.playEndpoint != null || it.radioEndpoint != null || it.shuffleEndpoint != null)
+            }
+    }
+    val fallbackQuickPick = quickPicks?.firstOrNull()?.takeIf { featuredHomeItem == null }
+    val featuredSong = featuredHomeItem as? SongItem
+    val featuredPlaylist = featuredHomeItem as? PlaylistItem
+    val heroTitle = featuredHomeItem?.title ?: fallbackQuickPick?.song?.title ?: mediaMetadata?.title
+    val heroArtist = featuredSong?.artists?.firstOrNull()?.name
+        ?: featuredPlaylist?.author?.name
+        ?: fallbackQuickPick?.artists?.firstOrNull()?.name
+        ?: mediaMetadata?.artists?.firstOrNull()?.name
+        ?: stringResource(R.string.music)
+    val heroThumbnail = featuredHomeItem?.thumbnail
+        ?: fallbackQuickPick?.song?.thumbnailUrl
+        ?: mediaMetadata?.thumbnailUrl
+    var showHomeSettingsMenu by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     // Track randomization job
     var randomizeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     val lazylistState = rememberLazyListState()
-    val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
-    val currentGridHeight = if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight else SmallGridThumbnailHeight
     val backStackEntry by navController.currentBackStackEntryAsState()
     val scrollToTop =
         backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()
@@ -456,8 +521,9 @@ fun HomeScreen(
         when (it) {
             is Song -> SongGridItem(
                 song = it,
+                thumbnailSize = 156.dp,
+                thumbnailCornerRadius = 22.dp,
                 modifier = Modifier
-                    .fillMaxWidth()
                     .combinedClickable(
                         onClick = {
                             if (it.id == mediaMetadata?.id) {
@@ -487,11 +553,12 @@ fun HomeScreen(
 
             is Album -> AlbumGridItem(
                 album = it,
+                thumbnailSize = 156.dp,
+                thumbnailCornerRadius = 22.dp,
                 isActive = it.id == mediaMetadata?.album?.id,
                 isPlaying = isPlaying,
                 coroutineScope = scope,
                 modifier = Modifier
-                    .fillMaxWidth()
                     .combinedClickable(
                         onClick = {
                             navController.navigate("album/${it.id}")
@@ -511,8 +578,8 @@ fun HomeScreen(
 
             is Artist -> ArtistGridItem(
                 artist = it,
+                thumbnailSize = 156.dp,
                 modifier = Modifier
-                    .fillMaxWidth()
                     .combinedClickable(
                         onClick = {
                             navController.navigate("artist/${it.id}")
@@ -543,6 +610,8 @@ fun HomeScreen(
             isPlaying = isPlaying,
             coroutineScope = scope,
             thumbnailRatio = 1f,
+            thumbnailSize = 156.dp,
+            thumbnailCornerRadius = 22.dp,
             modifier = Modifier
                 .combinedClickable(
                     onClick = {
@@ -711,14 +780,6 @@ fun HomeScreen(
         else deduplicatedList
     }
 
-    LaunchedEffect(quickPicks) {
-        quickPicksLazyGridState.scrollToItem(0)
-    }
-
-    LaunchedEffect(forgottenFavorites) {
-        forgottenFavoritesLazyGridState.scrollToItem(0)
-    }
-
     val pullDensity = LocalDensity.current
     val maxOffsetPx = with(pullDensity) { PullToRefreshDefaults.PositionalThreshold.toPx() + 16.dp.toPx() }
     val topInsetPx = with(pullDensity) {
@@ -734,7 +795,14 @@ fun HomeScreen(
         label = "pull_fraction"
     )
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
     PullToRefreshBox(
+        modifier = Modifier.fillMaxSize(),
         state = pullRefreshState,
         isRefreshing = isRefreshing,
         onRefresh = viewModel::refresh,
@@ -764,32 +832,42 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopStart
         ) {
-            val horizontalLazyGridItemWidthFactor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
-            val horizontalLazyGridItemWidth = maxWidth * horizontalLazyGridItemWidthFactor
-            val quickPicksSnapLayoutInfoProvider = remember(quickPicksLazyGridState) {
-                SnapLayoutInfoProvider(
-                    lazyGridState = quickPicksLazyGridState,
-                    positionInLayout = { layoutSize, itemSize ->
-                        (layoutSize * horizontalLazyGridItemWidthFactor / 2f - itemSize / 2f)
-                    }
-                )
-            }
-            val forgottenFavoritesSnapLayoutInfoProvider = remember(forgottenFavoritesLazyGridState) {
-                SnapLayoutInfoProvider(
-                    lazyGridState = forgottenFavoritesLazyGridState,
-                    positionInLayout = { layoutSize, itemSize ->
-                        (layoutSize * horizontalLazyGridItemWidthFactor / 2f - itemSize / 2f)
-                    }
-                )
-            }
-
             LazyColumn(
                 state = lazylistState,
-                contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+                contentPadding = LocalPlayerAwareWindowInsets.current
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                    .asPaddingValues(),
                 modifier = Modifier.offset {
                     IntOffset(0, (animatedFraction * maxOffsetPx).toInt())
                 }
             ) {
+                if (selectedChip == null && heroTitle != null) {
+                    item(key = "home_hero") {
+                        HomeHeroBanner(
+                            title = heroTitle,
+                            artist = heroArtist,
+                            thumbnailUrl = heroThumbnail,
+                            height = maxHeight * 0.58f,
+                            onPlay = {
+                                when {
+                                    featuredSong != null -> playerConnection.playQueue(
+                                        YouTubeQueue(
+                                            featuredSong.endpoint ?: WatchEndpoint(videoId = featuredSong.id),
+                                            featuredSong.toMediaMetadata()
+                                        )
+                                    )
+                                    featuredPlaylist != null ->
+                                        (featuredPlaylist.playEndpoint ?: featuredPlaylist.radioEndpoint ?: featuredPlaylist.shuffleEndpoint)
+                                            ?.let { playerConnection.playQueue(YouTubeQueue(it)) }
+                                    fallbackQuickPick != null ->
+                                        playerConnection.playQueue(YouTubeQueue.radio(fallbackQuickPick.toMediaMetadata()))
+                                    else -> playerConnection.togglePlayPause()
+                                }
+                            }
+                        )
+                    }
+                }
+
                 item {
                     ChipsRow(
                         chips = homePage?.chips
@@ -904,7 +982,8 @@ fun HomeScreen(
                                 item(key = "speed_dial_title") {
                                     NavigationTitle(
                                         title = stringResource(R.string.speed_dial),
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(),
+                                        minimalStyle = true
                                     )
                                 }
 
@@ -1065,6 +1144,8 @@ fun HomeScreen(
                                         }
 
                                         if (pagerState.pageCount > 1) {
+    }
+
                                             Row(
                                                 modifier = Modifier
                                                     .height(24.dp)
@@ -1105,57 +1186,35 @@ fun HomeScreen(
                                                     items = quickPicks.distinctBy { it.id }.map { it.toMediaItem() }
                                                 )
                                             )
-                                        }
+                                        },
+                                        minimalStyle = true
                                     )
                                 }
 
                                 item(key = "quick_picks_list") {
-                                    LazyHorizontalGrid(
-                                        state = quickPicksLazyGridState,
-                                        rows = GridCells.Fixed(4),
-                                        flingBehavior = rememberSnapFlingBehavior(quickPicksSnapLayoutInfoProvider),
+                                    LazyRow(
                                         contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)
                                             .asPaddingValues(),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(ListItemHeight * 4)
                                             .animateItem()
                                     ) {
-                                        itemsIndexed(
+                                        items(
                                             items = quickPicks.distinctBy { it.id },
-                                            key = { _, it -> it.id }
-                                        ) { index, originalSong ->
+                                            key = { it.id }
+                                        ) { originalSong ->
                                             // fetch song from database to keep updated
                                             val song by database.song(originalSong.id)
                                                 .collectAsState(initial = originalSong)
 
-                                            SongListItem(
+                                            SongGridItem(
                                                 song = song!!,
+                                                thumbnailSize = 156.dp,
+                                                thumbnailCornerRadius = 22.dp,
                                                 showInLibraryIcon = true,
                                                 isActive = song!!.id == mediaMetadata?.id,
                                                 isPlaying = isPlaying,
-                                                isSwipeable = false,
-                                                shape = listItemShape(index = index % 4, count = 4),
-                                                trailingContent = {
-                                                    IconButton(
-                                                        onClick = {
-                                                            menuState.show {
-                                                                SongMenu(
-                                                                    originalSong = song!!,
-                                                                    navController = navController,
-                                                                    onDismiss = menuState::dismiss
-                                                                )
-                                                            }
-                                                        }
-                                                    ) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.more_vert),
-                                                            contentDescription = null
-                                                        )
-                                                    }
-                                                },
                                                 modifier = Modifier
-                                                    .width(horizontalLazyGridItemWidth)
                                                     .combinedClickable(
                                                         onClick = {
                                                             if (song!!.id == mediaMetadata?.id) {
@@ -1202,50 +1261,30 @@ fun HomeScreen(
                                                     items = mixSongs.distinctBy { it.id }.map { it.toMediaMetadata().toMediaItem() }
                                                 )
                                             )
-                                        }
+                                        },
+                                        minimalStyle = true
                                     )
                                 }
 
                                 item(key = "covers_and_remixes_list") {
-                                    LazyHorizontalGrid(
-                                        state = rememberLazyGridState(),
-                                        rows = GridCells.Fixed(4),
+                                    LazyRow(
                                         contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(ListItemHeight * 4)
                                             .animateItem()
                                     ) {
-                                        itemsIndexed(
+                                        items(
                                             items = mixSongs.distinctBy { it.id },
-                                            key = { _, it -> it.id }
-                                        ) { index, song ->
-                                            YouTubeListItem(
+                                            key = { it.id }
+                                        ) { song ->
+                                            YouTubeGridItem(
                                                 item = song,
+                                                thumbnailRatio = 1f,
+                                                thumbnailSize = 156.dp,
+                                                thumbnailCornerRadius = 22.dp,
                                                 isActive = song.id == mediaMetadata?.id,
                                                 isPlaying = isPlaying,
-                                                isSwipeable = false,
-                                                shape = listItemShape(index = index % 4, count = 4),
-                                                trailingContent = {
-                                                    IconButton(
-                                                        onClick = {
-                                                            menuState.show {
-                                                                YouTubeSongMenu(
-                                                                    song = song,
-                                                                    navController = navController,
-                                                                    onDismiss = menuState::dismiss
-                                                                )
-                                                            }
-                                                        }
-                                                    ) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.more_vert),
-                                                            contentDescription = null
-                                                        )
-                                                    }
-                                                },
                                                 modifier = Modifier
-                                                    .width(horizontalLazyGridItemWidth)
                                                     .combinedClickable(
                                                         onClick = {
                                                             if (song.id == mediaMetadata?.id) {
@@ -1278,7 +1317,8 @@ fun HomeScreen(
                                 item(key = "community_playlists_title") {
                                     NavigationTitle(
                                         title = stringResource(R.string.from_the_community),
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(),
+                                        minimalStyle = true
                                     )
                                 }
 
@@ -1319,27 +1359,21 @@ fun HomeScreen(
                                                     )
                                                 )
                                             }
-                                        }
+                                        },
+                                        minimalStyle = true
                                     )
                                 }
                                 item(key = "daily_discover_content") {
-                                    Box(
+                                    LazyRow(
+                                        contentPadding = WindowInsets.systemBars
+                                            .only(WindowInsetsSides.Horizontal)
+                                            .asPaddingValues(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(230.dp),
-                                        contentAlignment = Alignment.Center
+                                            .animateItem()
                                     ) {
-                                        val carouselState = rememberCarouselState { discoverList.size }
-                                        HorizontalUncontainedCarousel(
-                                            state = carouselState,
-                                            itemWidth = 320.dp,
-                                            itemSpacing = 8.dp,
-                                            contentPadding = PaddingValues(horizontal = 16.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(210.dp)
-                                        ) { i ->
-                                            val item = discoverList[i]
+                                        items(discoverList) { item ->
                                             DailyDiscoverCard(
                                                 dailyDiscover = item,
                                                 onClick = {
@@ -1354,8 +1388,7 @@ fun HomeScreen(
                                                         )
                                                     }
                                                 },
-                                                navController = navController,
-                                                modifier = Modifier.maskClip(MaterialTheme.shapes.large)
+                                                navController = navController
                                             )
                                         }
                                     }
@@ -1367,23 +1400,17 @@ fun HomeScreen(
                                 item(key = "keep_listening_title") {
                                     NavigationTitle(
                                         title = stringResource(R.string.keep_listening),
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(),
+                                        minimalStyle = true
                                     )
                                 }
 
                                 item(key = "keep_listening_list") {
-                                    val rows = if (keepListening.size > 6) 2 else 1
-                                    LazyHorizontalGrid(
-                                        state = rememberLazyGridState(),
-                                        rows = GridCells.Fixed(rows),
+                                    LazyRow(
                                         contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)
                                             .asPaddingValues(),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height((currentGridHeight + with(LocalDensity.current) {
-                                                MaterialTheme.typography.bodyLarge.lineHeight.toDp() * 2 +
-                                                        MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
-                                            }) * rows)
                                             .animateItem()
                                     ) {
                                         items(keepListening) {
@@ -1427,7 +1454,8 @@ fun HomeScreen(
                                         onClick = {
                                             navController.navigate("account")
                                         },
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(),
+                                        minimalStyle = true
                                     )
                                 }
 
@@ -1462,61 +1490,34 @@ fun HomeScreen(
                                                     items = forgottenFavorites.distinctBy { it.id }.map { it.toMediaItem() }
                                                 )
                                             )
-                                        }
+                                        },
+                                        minimalStyle = true
                                     )
                                 }
 
                                 item(key = "forgotten_favorites_list") {
-                                    // take min in case list size is less than 4
-                                    val rows = min(4, forgottenFavorites.size)
-                                    LazyHorizontalGrid(
-                                        state = forgottenFavoritesLazyGridState,
-                                        rows = GridCells.Fixed(rows),
+                                    LazyRow(
                                         contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)
                                             .asPaddingValues(),
-                                        flingBehavior = rememberSnapFlingBehavior(
-                                            forgottenFavoritesSnapLayoutInfoProvider
-                                        ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(ListItemHeight * rows)
                                             .animateItem()
                                     ) {
-                                        itemsIndexed(
+                                        items(
                                             items = forgottenFavorites.distinctBy { it.id },
-                                            key = { _, it -> it.id }
-                                        ) { index, originalSong ->
+                                            key = { it.id }
+                                        ) { originalSong ->
                                             val song by database.song(originalSong.id)
                                                 .collectAsState(initial = originalSong)
 
-                                            SongListItem(
+                                            SongGridItem(
                                                 song = song!!,
+                                                thumbnailSize = 156.dp,
+                                                thumbnailCornerRadius = 22.dp,
                                                 showInLibraryIcon = true,
                                                 isActive = song!!.id == mediaMetadata?.id,
                                                 isPlaying = isPlaying,
-                                                isSwipeable = false,
-                                                shape = listItemShape(index = index % rows, count = rows),
-                                                trailingContent = {
-                                                    IconButton(
-                                                        onClick = {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                            menuState.show {
-                                                                SongMenu(
-                                                                    originalSong = song!!,
-                                                                    navController = navController,
-                                                                    onDismiss = menuState::dismiss
-                                                                )
-                                                            }
-                                                        }
-                                                    ) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.more_vert),
-                                                            contentDescription = null
-                                                        )
-                                                    }
-                                                },
                                                 modifier = Modifier
-                                                    .width(horizontalLazyGridItemWidth)
                                                     .combinedClickable(
                                                         onClick = {
                                                             if (song!!.id == mediaMetadata?.id) {
@@ -1576,7 +1577,8 @@ fun HomeScreen(
                                                 is Playlist -> {}
                                             }
                                         },
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(),
+                                        minimalStyle = true
                                     )
                                 }
 
@@ -1647,54 +1649,34 @@ fun HomeScreen(
                                                 )
                                             }
                                         } else null,
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(),
+                                        minimalStyle = true
                                     )
                                 }
 
                                 if (isSongsOnlySection) {
                                     // Render songs as a horizontal scrollable list (like Quick picks in YouTube Music)
                                     item(key = "home_section_list_${section.index}") {
-                                        LazyHorizontalGrid(
-                                            state = rememberLazyGridState(),
-                                            rows = GridCells.Fixed(4),
+                                        LazyRow(
                                             contentPadding = WindowInsets.systemBars
                                                 .only(WindowInsetsSides.Horizontal)
                                                 .asPaddingValues(),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(ListItemHeight * 4)
                                                 .animateItem()
                                         ) {
-                                            itemsIndexed(
+                                            items(
                                                 items = sectionSongs.distinctBy { it.id },
-                                                key = { _, it -> it.id }
-                                            ) { index, song ->
-                                                YouTubeListItem(
+                                                key = { it.id }
+                                            ) { song ->
+                                                YouTubeGridItem(
                                                     item = song,
+                                                    thumbnailRatio = 1f,
+                                                    thumbnailSize = 156.dp,
+                                                    thumbnailCornerRadius = 22.dp,
                                                     isActive = song.id == mediaMetadata?.id,
                                                     isPlaying = isPlaying,
-                                                    isSwipeable = false,
-                                                    shape = listItemShape(index = index % 4, count = 4),
-                                                    trailingContent = {
-                                                        IconButton(
-                                                            onClick = {
-                                                                menuState.show {
-                                                                    YouTubeSongMenu(
-                                                                        song = song,
-                                                                        navController = navController,
-                                                                        onDismiss = menuState::dismiss
-                                                                    )
-                                                                }
-                                                            }
-                                                        ) {
-                                                            Icon(
-                                                                painter = painterResource(R.drawable.more_vert),
-                                                                contentDescription = null
-                                                            )
-                                                        }
-                                                    },
                                                     modifier = Modifier
-                                                        .width(horizontalLazyGridItemWidth)
                                                         .combinedClickable(
                                                             onClick = {
                                                                 if (song.id == mediaMetadata?.id) {
@@ -1721,7 +1703,7 @@ fun HomeScreen(
                                         }
                                     }
                                 } else if (sectionData.title.equals("Listen together", ignoreCase = true)) {
-                                    // Render single row of wide video-style thumbnail items (16:9)
+                                    // Keep this section in the same square-card layout as other Home rows.
                                     item(key = "home_section_list_${section.index}") {
                                         LazyRow(
                                             contentPadding = WindowInsets.systemBars
@@ -1736,9 +1718,11 @@ fun HomeScreen(
                                                         isActive = item.id in listOf(mediaMetadata?.album?.id, mediaMetadata?.id),
                                                         isPlaying = isPlaying,
                                                         coroutineScope = scope,
-                                                        thumbnailRatio = 16f / 9f,
+                                                        thumbnailRatio = 1f,
+                                                        thumbnailSize = 156.dp,
+                                                        thumbnailCornerRadius = 22.dp,
                                                         modifier = Modifier
-                                                            .width(240.dp) // wide enough for the 16:9 aspect ratio
+                                                            .width(180.dp)
                                                             .combinedClickable(
                                                                 onClick = {
                                                                     if (item.id == mediaMetadata?.id) {
@@ -1796,15 +1780,15 @@ fun HomeScreen(
                                         onClick = {
                                             navController.navigate("mood_and_genres")
                                         },
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(),
+                                        minimalStyle = true
                                     )
                                 }
                                 item(key = "mood_and_genres_list") {
-                                    LazyHorizontalGrid(
-                                        rows = GridCells.Fixed(4),
+                                    LazyRow(
                                         contentPadding = PaddingValues(6.dp),
                                         modifier = Modifier
-                                            .height((MoodAndGenresButtonHeight + 12.dp) * 4 + 12.dp)
+                                            .height(MoodAndGenresButtonHeight + 24.dp)
                                             .animateItem()
                                     ) {
                                         items(moodAndGenres) {
@@ -1876,6 +1860,55 @@ fun HomeScreen(
             )
         }
 
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(R.drawable.icon),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
+            Box {
+                IconButton(
+                    onClick = { showHomeSettingsMenu = true },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    if (url != null) {
+                        AsyncImage(
+                            model = url,
+                            contentDescription = stringResource(R.string.account),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.account),
+                            contentDescription = stringResource(R.string.account),
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+                SettingsDropdownMenu(
+                    expanded = showHomeSettingsMenu,
+                    onDismissRequest = { showHomeSettingsMenu = false },
+                    onNavigate = { route -> navController.navigate(route) },
+                    homeViewModel = viewModel
+                )
+            }
+        }
+
         if (showAnnouncementBottomSheet && announcement != null) {
             HomeAnnouncementBottomSheet(
                 announcement = announcement,
@@ -1883,5 +1916,6 @@ fun HomeScreen(
                 onDismissRequest = { showAnnouncementBottomSheet = false },
             )
         }
+    }
     }
 }

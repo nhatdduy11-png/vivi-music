@@ -13,9 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +41,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -65,13 +61,11 @@ fun FloatingNavigationBar(
     currentRoute: String?,
     onItemClick: (Screens, Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    pureBlack: Boolean = false,
-    slimNav: Boolean = false,
     onSearchLongClick: (() -> Unit)? = null,
     bottomInset: Dp = 0.dp,
     hazeState: HazeState? = null
 ) {
-    val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerLow
+    val containerColor = Color(0xFF18181A)
     val blurStyle = if (hazeState != null) {
         remember(containerColor) {
             HazeBlurStyle {
@@ -89,7 +83,7 @@ fun FloatingNavigationBar(
         Modifier.background(containerColor, shape = CircleShape)
     }
 
-    val tabWidth = if (slimNav) 56.dp else 76.dp
+    val tabWidth = 56.dp
     val tabSpacing = 2.dp
     val selectedIndex = remember(currentRoute, navigationItems) {
         navigationItems.indexOfFirst { isRouteSelected(currentRoute, it.route, navigationItems) }
@@ -121,7 +115,7 @@ fun FloatingNavigationBar(
                         .width(tabWidth)
                         .fillMaxHeight()
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
+                        .background(Color(0xFF38383B))
                 )
             }
 
@@ -139,7 +133,6 @@ fun FloatingNavigationBar(
                             screen = screen,
                             isSelected = isSelected,
                             onClick = { onItemClick(screen, isSelected) },
-                            slimNav = slimNav,
                             onSearchLongClick = if (screen == Screens.Search) onSearchLongClick else null,
                             modifier = Modifier
                                 .width(tabWidth)
@@ -165,7 +158,6 @@ private fun FloatingNavItem(
     screen: Screens,
     isSelected: Boolean,
     onClick: () -> Unit,
-    slimNav: Boolean,
     modifier: Modifier = Modifier,
     onSearchLongClick: (() -> Unit)? = null
 ) {
@@ -208,9 +200,9 @@ private fun FloatingNavItem(
     }
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
+            Color.White
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            Color(0xFF9A9AA0)
         },
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "navItemContentColor"
@@ -230,33 +222,11 @@ private fun FloatingNavItem(
             ),
         contentAlignment = Alignment.Center
     ) {
-        if (slimNav) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = stringResource(screen.titleId),
-                tint = contentColor,
-                modifier = Modifier.size(24.dp)
-            )
-        } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = stringResource(screen.titleId),
-                    tint = contentColor,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(screen.titleId),
-                    color = contentColor,
-                    style = MaterialTheme.typography.labelSmallEmphasized,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = stringResource(screen.titleId),
+            tint = contentColor,
+            modifier = Modifier.size(24.dp)
+        )
     }
 }

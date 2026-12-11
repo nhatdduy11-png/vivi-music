@@ -233,7 +233,7 @@ fun ListenTogetherScreen(
         else -> 1 // Weak (> 600ms)
     }
 
-    val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
+    val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = true)
     val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
     val shouldShowTopBar = showTopBar || (listenTogetherInTopBar && !floatingNav)
 

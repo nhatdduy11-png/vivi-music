@@ -171,8 +171,6 @@ fun AppNavigationBar(
             currentRoute = currentRoute,
             onItemClick = onItemClick,
             modifier = modifier,
-            pureBlack = pureBlack,
-            slimNav = slimNav,
             onSearchLongClick = onSearchLongClick,
             bottomInset = bottomInset,
             hazeState = hazeState

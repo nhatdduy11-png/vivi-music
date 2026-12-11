@@ -328,8 +328,9 @@ fun GridItem(
     thumbnailContent: @Composable BoxWithConstraintsScope.() -> Unit,
     thumbnailRatio: Float = 1f,
     fillMaxWidth: Boolean = false,
+    thumbnailSize: Dp? = null,
 ) {
-    val gridHeight = currentGridThumbnailHeight()
+    val gridHeight = thumbnailSize ?: currentGridThumbnailHeight()
     Column(
         modifier = if (fillMaxWidth) {
             modifier
@@ -374,6 +375,7 @@ fun GridItem(
     thumbnailContent: @Composable BoxWithConstraintsScope.() -> Unit,
     thumbnailRatio: Float = 1f,
     fillMaxWidth: Boolean = false,
+    thumbnailSize: Dp? = null,
 ) = GridItem(
     modifier = modifier,
     title = {
@@ -398,6 +400,7 @@ fun GridItem(
     },
     thumbnailContent = thumbnailContent,
     thumbnailRatio = thumbnailRatio,
+    thumbnailSize = thumbnailSize,
     fillMaxWidth = fillMaxWidth
 )
 
@@ -657,6 +660,8 @@ fun SongGridItem(
     isActive: Boolean = false,
     isPlaying: Boolean = false,
     fillMaxWidth: Boolean = false,
+    thumbnailSize: Dp? = null,
+    thumbnailCornerRadius: Dp = ThumbnailCornerRadius,
 ) = GridItem(
     title = {
         Text(
@@ -683,13 +688,11 @@ fun SongGridItem(
     },
     badges = badges,
     thumbnailContent = {
-        val gridHeight = currentGridThumbnailHeight()
         ItemThumbnail(
             thumbnailUrl = song.song.thumbnailUrl,
             isActive = isActive,
             isPlaying = isPlaying,
-            shape = RoundedCornerShape(ThumbnailCornerRadius),
-            modifier = Modifier.size(gridHeight)
+            shape = RoundedCornerShape(thumbnailCornerRadius)
         )
         if (!isActive) {
             OverlayPlayButton(
@@ -697,6 +700,7 @@ fun SongGridItem(
             )
         }
     },
+    thumbnailSize = thumbnailSize,
     fillMaxWidth = fillMaxWidth,
     modifier = modifier
 )
@@ -754,6 +758,7 @@ fun ArtistGridItem(
         }
     },
     fillMaxWidth: Boolean = false,
+    thumbnailSize: Dp? = null,
 ) = GridItem(
     title = artist.artist.name,
     subtitle = pluralStringResource(R.plurals.n_song, artist.songCount, artist.songCount),
@@ -773,6 +778,7 @@ fun ArtistGridItem(
                 .clip(CircleShape)
         )
     },
+    thumbnailSize = thumbnailSize,
     fillMaxWidth = fillMaxWidth,
     modifier = modifier
 )
@@ -885,6 +891,8 @@ fun AlbumGridItem(
     isActive: Boolean = false,
     isPlaying: Boolean = false,
     fillMaxWidth: Boolean = false,
+    thumbnailSize: Dp? = null,
+    thumbnailCornerRadius: Dp = ThumbnailCornerRadius,
 ) = GridItem(
     title = {
         Row(
@@ -926,7 +934,7 @@ fun AlbumGridItem(
             thumbnailUrl = album.album.thumbnailUrl,
             isActive = isActive,
             isPlaying = isPlaying,
-            shape = RoundedCornerShape(ThumbnailCornerRadius),
+            shape = RoundedCornerShape(thumbnailCornerRadius),
         )
 
         AlbumPlayButton(
@@ -943,6 +951,7 @@ fun AlbumGridItem(
             }
         )
     },
+    thumbnailSize = thumbnailSize,
     fillMaxWidth = fillMaxWidth,
     modifier = modifier
 )
@@ -1302,6 +1311,8 @@ fun YouTubeGridItem(
     isActive: Boolean = false,
     isPlaying: Boolean = false,
     fillMaxWidth: Boolean = false,
+    thumbnailSize: Dp? = null,
+    thumbnailCornerRadius: Dp = ThumbnailCornerRadius,
 ) = GridItem(
     title = {
         Text(
@@ -1366,7 +1377,7 @@ fun YouTubeGridItem(
             thumbnailUrl = item.thumbnail,
             isActive = isActive,
             isPlaying = isPlaying,
-            shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
+            shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(thumbnailCornerRadius),
             thumbnailRatio = thumbnailRatio,
         )
 
@@ -1397,6 +1408,7 @@ fun YouTubeGridItem(
         )
     },
     thumbnailRatio = thumbnailRatio,
+    thumbnailSize = thumbnailSize,
     fillMaxWidth = fillMaxWidth,
     modifier = modifier
 )
