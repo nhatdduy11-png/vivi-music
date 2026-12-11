@@ -289,7 +289,7 @@ fun LyricsImageCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = context.getString(R.string.app_name),
+                    text = context.getString(R.string.omni_music_app_name),
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="omni_music_app_name">Omni Music</string>
+
     <string name="explore">Explore</string>
     <string name="tab_explore">Explore</string>
     <string name="tab_Suggestions">Suggestions</string>

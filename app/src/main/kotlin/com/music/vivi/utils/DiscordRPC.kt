@@ -73,7 +73,7 @@ class DiscordRPC(
         }
 
         val name = activityName.ifEmpty {
-            context.getString(R.string.app_name).removeSuffix(" Debug")
+            context.getString(R.string.omni_music_app_name)
         }
 
         setActivity(

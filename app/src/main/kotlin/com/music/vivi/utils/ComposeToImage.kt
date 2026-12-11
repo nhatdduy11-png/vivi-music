@@ -236,7 +236,7 @@ object ComposeToImage {
         val logoIconSize = 20f * scale
         val headerY = padding
 
-        val appName = context.getString(R.string.app_name)
+        val appName = context.getString(R.string.omni_music_app_name)
         val appNamePaint = TextPaint().apply {
             color = 0xFFFFFFFF.toInt() // Solid crisp white text
             textSize = 13f * scale

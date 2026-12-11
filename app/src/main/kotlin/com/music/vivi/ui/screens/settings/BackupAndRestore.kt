@@ -162,7 +162,7 @@ fun BackupAndRestore(
                     onClick = {
                         val formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
                         backupLauncher.launch(
-                            "${context.getString(R.string.app_name)}_${
+                            "${context.getString(R.string.omni_music_app_name)}_${
                                 LocalDateTime.now().format(formatter)
                             }.backup"
                         )
