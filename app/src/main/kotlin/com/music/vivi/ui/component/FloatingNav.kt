@@ -8,7 +8,6 @@ package com.music.vivi.ui.component
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -38,18 +37,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.music.vivi.R
 import com.music.vivi.ui.screens.Screens
 import dev.chrisbanes.haze.HazeInput
@@ -73,8 +71,7 @@ fun FloatingNavigationBar(
     bottomInset: Dp = 0.dp,
     hazeState: HazeState? = null
 ) {
-    val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerLow
     val blurStyle = if (hazeState != null) {
         remember(containerColor) {
             HazeBlurStyle {
@@ -112,9 +109,9 @@ fun FloatingNavigationBar(
         // Single floating pill with sliding M3 Expressive selection capsule
         Box(
             modifier = Modifier
-                .height(64.dp)
+                .height(60.dp)
+                .shadow(elevation = 4.dp, shape = CircleShape)
                 .then(pillBackgroundModifier)
-                .border(width = 1.dp, color = outlineColor, shape = CircleShape)
                 .padding(horizontal = 6.dp, vertical = 4.dp)
         ) {
             if (selectedIndex >= 0) {
@@ -124,7 +121,7 @@ fun FloatingNavigationBar(
                         .width(tabWidth)
                         .fillMaxHeight()
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
                 )
             }
 
@@ -255,9 +252,7 @@ private fun FloatingNavItem(
                 Text(
                     text = stringResource(screen.titleId),
                     color = contentColor,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelSmallEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

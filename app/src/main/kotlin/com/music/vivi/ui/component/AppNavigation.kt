@@ -13,6 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.WideNavigationRail
@@ -177,8 +178,15 @@ fun AppNavigationBar(
             hazeState = hazeState
         )
     } else {
-        val baseContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+        val baseContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerLow
         val contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        val itemColors = NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            indicatorColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+            unselectedIconColor = contentColor,
+            unselectedTextColor = contentColor
+        )
         val containerColor = if (hazeState != null) Color.Transparent else baseContainerColor
         val navModifier = if (hazeState != null) {
             val blurStyle = remember(baseContainerColor) {
@@ -252,6 +260,7 @@ fun AppNavigationBar(
                         // For search item, click is handled via InteractionSource
                     },
                     interactionSource = interactionSource,
+                    colors = itemColors,
                     icon = {
                         Icon(
                             painter = painterResource(id = iconRes),

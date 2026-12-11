@@ -8,10 +8,12 @@ package com.music.vivi.ui.theme
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.palette.graphics.Palette
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
@@ -34,6 +37,14 @@ import com.music.vivi.constants.AppFont
 import com.music.vivi.utils.rememberPreference
 
 val DefaultThemeColor = Color(0xFFED5564)
+
+private val ArchiveTuneShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
 
 @Composable
 fun vivimusicTheme(
@@ -80,6 +91,7 @@ fun vivimusicTheme(
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         typography = typography, // Use the dynamically configured typography
+        shapes = ArchiveTuneShapes,
         motionScheme = MotionScheme.expressive(),
         content = content
     )
@@ -113,8 +125,15 @@ fun Bitmap.extractGradientColors(): List<Color> {
 
 fun ColorScheme.pureBlack(apply: Boolean) =
     if (apply) copy(
+        background = Color.Black,
         surface = Color.Black,
-        background = Color.Black
+        surfaceDim = Color.Black,
+        surfaceBright = Color(0xFF292929),
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF080808),
+        surfaceContainer = Color(0xFF101010),
+        surfaceContainerHigh = Color(0xFF181818),
+        surfaceContainerHighest = Color(0xFF202020)
     ) else this
 
 val ColorSaver = object : Saver<Color, Int> {
